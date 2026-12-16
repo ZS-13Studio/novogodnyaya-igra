@@ -22,7 +22,6 @@ body {
   overflow-x: hidden;
 }
 
-/* ===== ГИРЛЯНДА СВЕРХУ ===== */
 .garland {
   width: min(100%, 480px);
   display: flex;
@@ -40,7 +39,6 @@ body {
   50% { opacity: 0.3; transform: scale(0.75); }
 }
 
-/* ===== ШАПКА ===== */
 .app-header {
   text-align: center;
   padding: 10px 16px 8px;
@@ -95,7 +93,6 @@ body {
 }
 .sound-btn:hover { background: #2a2a4e; transform: scale(1.08); }
 
-/* ===== ИГРОВОЕ ПОЛЕ ===== */
 .game-wrap {
   position: relative;
   width: min(100%, 480px);
@@ -117,7 +114,6 @@ body {
 }
 #gameCanvas:active { cursor: grabbing; }
 
-/* ===== ОВЕРЛЕЙ ===== */
 .overlay {
   position: absolute;
   inset: 0;
@@ -236,7 +232,7 @@ body {
 /* ============================================================
    КОНФИГ ИГРЫ
    ============================================================ */
-const GAME_TIME = 60;       // секунд
+const GAME_TIME = 60;
 const MAX_LIVES = 3;
 
 const TYPES = {
@@ -246,6 +242,8 @@ const TYPES = {
   gift:      { score: 5,  color: '#d32f2f', r: 14, weight: 0.16 },
   ice:       { score: -1, color: '#9fe8ff', r: 13, weight: 0.14 }
 };
+
+const CANDY_COLORS = ['#ff4081', '#ffd700', '#4dd2ff', '#7cff6b', '#ff9f43', '#c0a0ff', '#ff6e6e'];
 
 /* ============================================================
    ЭЛЕМЕНТЫ
@@ -267,13 +265,14 @@ let dpr = window.devicePixelRatio || 1;
 /* ============================================================
    СОСТОЯНИЕ
    ============================================================ */
-let state = 'menu'; // menu | playing | gameover
+let state = 'menu';
 let score = 0;
 let lives = MAX_LIVES;
 let timeLeft = GAME_TIME;
 let spawnTimer = 0;
 let objects = [];
 let particles = [];
+let bagCandies = [];
 let stars = [];
 let bgFlakes = [];
 let flash = 0;
@@ -286,7 +285,7 @@ let record = parseInt(localStorage.getItem('ny_catch_record') || '0', 10);
 recordEl.textContent = record;
 
 /* ============================================================
-   ЗВУК (Web Audio)
+   ЗВУК
    ============================================================ */
 let audioCtx = null;
 let soundEnabled = true;
@@ -407,7 +406,7 @@ window.addEventListener('resize', () => {
 });
 
 /* ============================================================
-   ФОН: ЗВЁЗДЫ И СНЕЖИНКИ
+   ФОН
    ============================================================ */
 function initStars() {
   stars = [];
@@ -445,7 +444,6 @@ function drawBackground(now) {
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Звёзды
   stars.forEach(s => {
     const tw = 0.6 + 0.4 * Math.sin(now / 900 + s.phase);
     ctx.globalAlpha = s.alpha * tw;
@@ -456,7 +454,6 @@ function drawBackground(now) {
   });
   ctx.globalAlpha = 1;
 
-  // Фоновый снег
   const dt = 1 / 60;
   bgFlakes.forEach(f => {
     f.y += f.vy * dt;
@@ -473,7 +470,6 @@ function drawBackground(now) {
   });
   ctx.globalAlpha = 1;
 
-  // Сугробы внизу
   ctx.fillStyle = 'rgba(235, 243, 255, 0.16)';
   ctx.beginPath();
   ctx.moveTo(0, H);
@@ -486,7 +482,7 @@ function drawBackground(now) {
 }
 
 /* ============================================================
-   ОТРИСОВКА ОБЪЕКТОВ
+   ОТРИСОВКА ЛЕТЯЩИХ ОБЪЕКТОВ
    ============================================================ */
 function drawSnowflake(x, y, r, rot) {
   ctx.save();
@@ -530,34 +526,49 @@ function drawGift(x, y, size, rot) {
   ctx.restore();
 }
 
-function drawCandy(x, y, r, rot) {
+function drawCandy(x, y, r, rot, customColor = null) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
-  ctx.fillStyle = '#ff80ab';
+
+  const mainColor = customColor || '#ff4081';
+  const lightColor = '#ffd0e0';
+
+  // Хвостики обёртки
+  ctx.fillStyle = lightColor;
   ctx.beginPath();
-  ctx.moveTo(-r, 0);
-  ctx.lineTo(-r * 1.6, -r * 0.55);
-  ctx.lineTo(-r * 1.6, r * 0.55);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(r, 0);
-  ctx.lineTo(r * 1.6, -r * 0.55);
-  ctx.lineTo(r * 1.6, r * 0.55);
+  ctx.moveTo(-r * 0.85, 0);
+  ctx.lineTo(-r * 1.45, -r * 0.5);
+  ctx.lineTo(-r * 1.45, r * 0.5);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = '#ff4081';
   ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.moveTo(r * 0.85, 0);
+  ctx.lineTo(r * 1.45, -r * 0.5);
+  ctx.lineTo(r * 1.45, r * 0.5);
+  ctx.closePath();
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 1.6;
+  // Конфета
+  ctx.fillStyle = mainColor;
   ctx.beginPath();
-  ctx.arc(0, 0, r * 0.58, 0.2, Math.PI - 0.2);
+  ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Полоски
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = Math.max(1.2, r * 0.15);
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.5, 0.2, Math.PI - 0.2);
   ctx.stroke();
+
+  // Блик
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath();
+  ctx.arc(-r * 0.25, -r * 0.25, r * 0.18, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.restore();
 }
 
@@ -609,34 +620,73 @@ function drawIce(x, y, r, rot) {
 }
 
 function drawObject(obj) {
-  const t = obj.type;
-  switch (t) {
-    case 'snowflake':
-      drawSnowflake(obj.x, obj.y, obj.r, obj.rot);
-      break;
-    case 'gift':
-      drawGift(obj.x, obj.y, obj.r * 1.45, obj.rot);
-      break;
-    case 'candy':
-      drawCandy(obj.x, obj.y, obj.r * 0.85, obj.rot);
-      break;
-    case 'ball':
-      drawBall(obj.x, obj.y, obj.r, obj.rot);
-      break;
-    case 'ice':
-      drawIce(obj.x, obj.y, obj.r, obj.rot);
-      break;
+  switch (obj.type) {
+    case 'snowflake': drawSnowflake(obj.x, obj.y, obj.r, obj.rot); break;
+    case 'gift':      drawGift(obj.x, obj.y, obj.r * 1.45, obj.rot); break;
+    case 'candy':     drawCandy(obj.x, obj.y, obj.r * 0.95, obj.rot); break;
+    case 'ball':      drawBall(obj.x, obj.y, obj.r, obj.rot); break;
+    case 'ice':       drawIce(obj.x, obj.y, obj.r, obj.rot); break;
   }
 }
 
 /* ============================================================
-   МЕШОК ДЕДА МОРОЗА (ИГРОК)
+   КОНФЕТКИ В МЕШКЕ
+   ============================================================ */
+function addCandyToBag() {
+  const maxVisible = 28;
+  if (bagCandies.length >= maxVisible) {
+    bagCandies.shift();
+  }
+
+  const idx = bagCandies.length;
+  const pileLift = Math.min(10, idx * 0.45); // поднимаем горку по мере наполнения
+  const spread = Math.min(1, 0.55 + idx / 28);
+
+  bagCandies.push({
+    offsetX: (Math.random() - 0.5) * player.w * 0.62 * spread,
+    offsetY: -player.h * 0.33 - (pileLift * 0.012 * player.h) + (Math.random() - 0.5) * player.h * 0.05,
+    r: player.w * (0.062 + Math.random() * 0.014),
+    rot: (Math.random() - 0.5) * 1.4,
+    color: CANDY_COLORS[Math.floor(Math.random() * CANDY_COLORS.length)],
+    age: 0
+  });
+}
+
+function updateBagCandies(dt) {
+  for (let i = 0; i < bagCandies.length; i++) {
+    if (bagCandies[i].age < 1) {
+      bagCandies[i].age = Math.min(1, bagCandies[i].age + dt * 4.5);
+    }
+  }
+}
+
+function drawBagCandies(w, h) {
+  if (!bagCandies.length) return;
+
+  // Сортируем по Y, чтобы нижние конфетки были поверх
+  const sorted = [...bagCandies].sort((a, b) => a.offsetY - b.offsetY);
+
+  sorted.forEach(c => {
+    // Эффект пружинки при попадании
+    const bounce = c.age < 1 ? 1 + Math.sin(c.age * Math.PI) * 0.28 : 1;
+    drawCandy(
+      c.offsetX,
+      c.offsetY,
+      c.r * bounce,
+      c.rot,
+      c.color
+    );
+  });
+}
+
+/* ============================================================
+   МЕШОК ДЕДА МОРОЗА
    ============================================================ */
 function drawBag(px, py, w, h) {
   ctx.save();
   ctx.translate(px, py);
 
-  // Тень под мешком
+  // Тень
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath();
   ctx.ellipse(0, h * 0.48, w * 0.46, h * 0.12, 0, 0, Math.PI * 2);
@@ -661,11 +711,21 @@ function drawBag(px, py, w, h) {
   ctx.ellipse(0, -h * 0.32, w * 0.44, h * 0.13, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Золотой ободок
+  // Задняя часть золотого ободка
+  ctx.strokeStyle = 'rgba(255,215,0,0.75)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, -h * 0.32, w * 0.44, h * 0.13, 0, Math.PI, Math.PI * 2);
+  ctx.stroke();
+
+  // Конфетки внутри мешка
+  drawBagCandies(w, h);
+
+  // Передняя часть золотого ободка (обрамляет конфетки спереди)
   ctx.strokeStyle = '#ffd700';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.ellipse(0, -h * 0.32, w * 0.44, h * 0.13, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -h * 0.32, w * 0.44, h * 0.13, 0, 0, Math.PI);
   ctx.stroke();
 
   // Звезда на мешке
@@ -675,7 +735,7 @@ function drawBag(px, py, w, h) {
     const ang = (Math.PI * 2 * i) / 10 - Math.PI / 2;
     const rad = i % 2 === 0 ? h * 0.17 : h * 0.075;
     const sx = Math.cos(ang) * rad;
-    const sy = Math.sin(ang) * rad + h * 0.1;
+    const sy = Math.sin(ang) * rad + h * 0.12;
     if (i === 0) ctx.moveTo(sx, sy);
     else ctx.lineTo(sx, sy);
   }
@@ -729,7 +789,7 @@ function drawParticles() {
 }
 
 /* ============================================================
-   СПАВН ОБЪЕКТОВ
+   СПАВН
    ============================================================ */
 function pickType(progress) {
   const weights = {
@@ -778,7 +838,6 @@ function checkCatch(obj) {
   const top = py - player.h * 0.42;
   const bottom = py + player.h * 0.48;
 
-  // Прямоугольник мешка
   if (obj.y + obj.r > top && obj.y - obj.r < bottom) {
     if (Math.abs(obj.x - px) < halfW + obj.r * 0.65) {
       return true;
@@ -802,7 +861,6 @@ function updateGame(dt, now) {
 
   const progress = 1 - timeLeft / GAME_TIME;
 
-  // Спавн
   spawnTimer += dt;
   const spawnInterval = 0.92 - progress * 0.52;
   if (spawnTimer >= spawnInterval) {
@@ -811,12 +869,10 @@ function updateGame(dt, now) {
     if (Math.random() < 0.25 + progress * 0.2) spawnObject(progress);
   }
 
-  // Игрок плавно едет к цели
   player.x += (player.targetX - player.x) * Math.min(1, dt * 14);
   const margin = player.w * 0.45;
   player.x = Math.max(margin, Math.min(W - margin, player.x));
 
-  // Объекты
   for (let i = objects.length - 1; i >= 0; i--) {
     const o = objects[i];
     o.y += o.vy * dt;
@@ -824,7 +880,6 @@ function updateGame(dt, now) {
     o.rot += o.rotSpeed * dt;
 
     if (checkCatch(o)) {
-      // Пойман!
       const def = TYPES[o.type];
       if (o.type === 'ice') {
         lives--;
@@ -842,47 +897,43 @@ function updateGame(dt, now) {
         scoreEl.textContent = score;
         soundCatch(def.score);
         spawnParticles(o.x, o.y, def.color, 10 + def.score, 1);
+
+        // Если поймана конфетка — кладём её в мешок
+        if (o.type === 'candy') {
+          addCandyToBag();
+        }
       }
       objects.splice(i, 1);
       continue;
     }
 
-    // Упал ниже экрана
     if (o.y - o.r > H) {
       objects.splice(i, 1);
     }
   }
 
+  updateBagCandies(dt);
   updateParticles(dt);
   if (flash > 0) flash = Math.max(0, flash - dt * 3.2);
 }
 
 function drawPlaying(now) {
   drawBackground(now);
-
-  // Объекты
   objects.forEach(drawObject);
-
-  // Частицы
   drawParticles();
-
-  // Игрок
   drawBag(player.x, player.y, player.w, player.h);
 
-  // Вспышка при льдинке
   if (flash > 0) {
     ctx.fillStyle = `rgba(255, 40, 60, ${flash * 0.32})`;
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Таймер сверху
   ctx.save();
   ctx.font = `700 15px 'Manrope', sans-serif`;
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.fillText(`⏱ ${Math.ceil(timeLeft)} сек`, W / 2, 24);
 
-  // Полоска времени
   const barW = W - 40;
   const barX = 20;
   const barY = 32;
@@ -922,10 +973,7 @@ function loop(now) {
       drawPlaying(now);
     }
   } else if (state === 'menu') {
-    // Лёгкий фон
-    const fakeNow = now || performance.now();
-    drawBackground(fakeNow);
-    drawBag(player.x, player.y, player.w, player.h);
+    drawMenuScene();
   }
 
   rafId = requestAnimationFrame(loop);
@@ -943,7 +991,7 @@ function updateLivesUI() {
 }
 
 /* ============================================================
-   СТАРТ / КОНЕЦ ИГРЫ
+   СТАРТ / КОНЕЦ
    ============================================================ */
 function startGame() {
   ensureAudio();
@@ -954,6 +1002,7 @@ function startGame() {
   spawnTimer = 0;
   objects = [];
   particles = [];
+  bagCandies = [];
   flash = 0;
   scoreEl.textContent = '0';
   updateLivesUI();
@@ -999,8 +1048,6 @@ function endGame() {
 /* ============================================================
    УПРАВЛЕНИЕ
    ============================================================ */
-let pointerActive = false;
-
 function pointerToX(clientX) {
   const rect = canvas.getBoundingClientRect();
   return clientX - rect.left;
@@ -1010,19 +1057,17 @@ canvas.addEventListener('pointermove', (e) => {
   if (state !== 'playing' && state !== 'menu') return;
   const x = pointerToX(e.clientX);
   player.targetX = x;
-  if (state === 'menu') player.x = Math.max(player.w * 0.45, Math.min(W - player.w * 0.45, x));
+  if (state === 'menu') {
+    player.x = Math.max(player.w * 0.45, Math.min(W - player.w * 0.45, x));
+  }
 });
 
 canvas.addEventListener('pointerdown', (e) => {
   if (state === 'playing') {
-    pointerActive = true;
     player.targetX = pointerToX(e.clientX);
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
   }
 });
-
-canvas.addEventListener('pointerup', () => { pointerActive = false; });
-canvas.addEventListener('pointercancel', () => { pointerActive = false; });
 
 window.addEventListener('keydown', (e) => {
   if (state !== 'playing') return;
@@ -1083,9 +1128,7 @@ function init() {
   rafId = requestAnimationFrame(loop);
 
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      resize();
-    }).catch(() => {});
+    document.fonts.ready.then(() => resize()).catch(() => {});
   }
 }
 
