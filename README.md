@@ -4,7 +4,7 @@
 
 ## 🔗 Играть
 
-**[Открыть игру](https://zs-13studio.github.io/catch-gifts/)**
+**[Открыть игру](https://zs-13studio.github.io/novogodnyaya-igra/)**
 
 ## 🎮 Управление
 
