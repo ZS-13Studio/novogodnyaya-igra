@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎁 Поймай новогодние подарки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Manrope', system-ui, sans-serif;
+  background: #0a0a1a;
+  color: #e8e8f0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* ===== ГИРЛЯНДА СВЕРХУ ===== */
+.garland {
+  width: min(100%, 480px);
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 18px 0;
+  height: 26px;
+}
+.garland .bulb {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  animation: blink 2.4s infinite;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(0.75); }
+}
+
+/* ===== ШАПКА ===== */
+.app-header {
+  text-align: center;
+  padding: 10px 16px 8px;
+  width: 100%;
+}
+.app-header h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.5rem, 5vw, 2.1rem);
+  color: #ffd700;
+  line-height: 1.1;
+}
+.app-subtitle {
+  color: #a8b0d0;
+  font-style: italic;
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+.top-bar {
+  width: min(100%, 480px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 16px;
+  gap: 10px;
+}
+.score-box {
+  display: flex;
+  gap: 14px;
+  font-size: 0.9rem;
+  color: #c0c0d0;
+}
+.score-box b {
+  color: #ffd700;
+  font-size: 1.05rem;
+}
+.lives {
+  display: flex;
+  gap: 4px;
+  font-size: 1.1rem;
+}
+.sound-btn {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 1px solid #3a3a5e;
+  background: #1b1b33;
+  color: #f0f0fa;
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.sound-btn:hover { background: #2a2a4e; transform: scale(1.08); }
+
+/* ===== ИГРОВОЕ ПОЛЕ ===== */
+.game-wrap {
+  position: relative;
+  width: min(100%, 480px);
+  aspect-ratio: 3 / 4;
+  max-height: 72vh;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+  border: 1px solid rgba(255,255,255,0.12);
+  background: #0d1230;
+  touch-action: none;
+  user-select: none;
+}
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+#gameCanvas:active { cursor: grabbing; }
+
+/* ===== ОВЕРЛЕЙ ===== */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 10, 26, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 5;
+  transition: opacity 0.3s;
+}
+.overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.overlay-card {
+  background: #1b1b33;
+  border: 1px solid rgba(200,200,255,0.15);
+  border-radius: 22px;
+  padding: 28px 24px;
+  text-align: center;
+  max-width: 340px;
+  width: 100%;
+  box-shadow: 0 16px 50px rgba(0,0,0,0.55);
+}
+.overlay-card h2 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.7rem;
+  color: #ffd700;
+  margin-bottom: 10px;
+}
+.overlay-card p {
+  color: #c0c8e0;
+  font-size: 0.92rem;
+  margin-bottom: 16px;
+}
+.ov-score {
+  font-size: 1.05rem;
+  color: #f0f0fa;
+  margin-bottom: 16px;
+  line-height: 1.6;
+}
+.ov-score .big {
+  font-size: 2rem;
+  color: #ffd700;
+  font-weight: 700;
+  display: block;
+}
+.ov-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #c0a0ff, #ffd700);
+  color: #141428;
+  font-family: 'Manrope', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.2s;
+  box-shadow: 0 6px 18px rgba(255,215,0,0.25);
+}
+.ov-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(255,215,0,0.35); }
+.ov-btn:active { transform: scale(0.98); }
+
+.hint {
+  margin: 12px 16px 24px;
+  text-align: center;
+  color: #8a90b0;
+  font-size: 0.8rem;
+  max-width: 420px;
+}
+.hint b { color: #c0a0ff; }
+
+@media (max-width: 520px) {
+  .game-wrap { max-height: 68vh; border-radius: 18px; }
+}
+</style>
+</head>
+<body>
+
+<div class="garland" id="garland"></div>
+
+<header class="app-header">
+  <h1>🎁 Поймай подарки</h1>
+  <p class="app-subtitle">Лови всё праздничное, избегай льдинок!</p>
+</header>
+
+<div class="top-bar">
+  <div class="score-box">
+    <span>Очки: <b id="score">0</b></span>
+    <span>Рекорд: <b id="record">0</b></span>
+  </div>
+  <div class="lives" id="lives">❤️❤️❤️</div>
+  <button class="sound-btn" id="soundBtn" title="Звук">🔊</button>
+</div>
+
+<div class="game-wrap">
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="overlay" id="overlay">
+    <div class="overlay-card">
+      <h2 id="ov-title">🎄 С наступающим!</h2>
+      <p id="ov-text">Сверху падают подарки, снежинки, шары и конфеты — лови их мешком Деда Мороза. Льдинки пропускай или уклоняйся! У тебя 60 секунд и 3 жизни.</p>
+      <div class="ov-score" id="ov-score" style="display:none;"></div>
+      <button class="ov-btn" id="ov-btn">Начать игру</button>
+    </div>
+  </div>
+</div>
+
+<p class="hint">Управление: <b>мышь / палец</b> по полю, либо стрелки <b>← →</b></p>
+
+<script>
+/* ============================================================
+   КОНФИГ ИГРЫ
+   ============================================================ */
+const GAME_TIME = 60;       // секунд
+const MAX_LIVES = 3;
+
+const TYPES = {
+  snowflake: { score: 1,  color: '#ffffff', r: 11, weight: 0.32 },
+  candy:     { score: 2,  color: '#ff4081', r: 11, weight: 0.20 },
+  ball:      { score: 3,  color: '#4dd2ff', r: 11, weight: 0.18 },
+  gift:      { score: 5,  color: '#d32f2f', r: 14, weight: 0.16 },
+  ice:       { score: -1, color: '#9fe8ff', r: 13, weight: 0.14 }
+};
+
+/* ============================================================
+   ЭЛЕМЕНТЫ
+   ============================================================ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const ovTitle = document.getElementById('ov-title');
+const ovText = document.getElementById('ov-text');
+const ovScore = document.getElementById('ov-score');
+const ovBtn = document.getElementById('ov-btn');
+const scoreEl = document.getElementById('score');
+const recordEl = document.getElementById('record');
+const livesEl = document.getElementById('lives');
+
+let W = 480, H = 640;
+let dpr = window.devicePixelRatio || 1;
+
+/* ============================================================
+   СОСТОЯНИЕ
+   ============================================================ */
+let state = 'menu'; // menu | playing | gameover
+let score = 0;
+let lives = MAX_LIVES;
+let timeLeft = GAME_TIME;
+let spawnTimer = 0;
+let objects = [];
+let particles = [];
+let stars = [];
+let bgFlakes = [];
+let flash = 0;
+let lastTime = 0;
+let rafId = null;
+
+let player = { x: 240, y: 580, targetX: 240, w: 110, h: 72 };
+
+let record = parseInt(localStorage.getItem('ny_catch_record') || '0', 10);
+recordEl.textContent = record;
+
+/* ============================================================
+   ЗВУК (Web Audio)
+   ============================================================ */
+let audioCtx = null;
+let soundEnabled = true;
+let musicPlaying = false;
+let musicTimeouts = [];
+let musicTimeoutLoop = null;
+
+const NOTE = {
+  'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23,
+  'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
+  'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46,
+  'G5': 783.99, 'A5': 880.00
+};
+
+const MELODY = [
+  ['E4',0.35],['E4',0.35],['E4',0.35],['E4',0.35],['E4',0.35],['F4',0.35],['G4',0.7],
+  ['G4',0.35],['E4',0.35],['E4',0.35],['D4',0.35],['C4',0.9],
+  ['D4',0.35],['F4',0.35],['F4',0.35],['F4',0.35],['F4',0.35],['G4',0.35],['A4',0.7],
+  ['A4',0.35],['G4',0.35],['F4',0.35],['E4',0.35],['D4',0.9],
+  ['C4',1.2]
+];
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTone(freq, dur, type = 'triangle', vol = 0.14, delay = 0) {
+  if (!soundEnabled) return;
+  ensureAudio();
+  const t0 = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+
+function soundCatch(scoreValue) {
+  const base = 500 + scoreValue * 70;
+  playTone(base, 0.09, 'triangle', 0.13);
+  playTone(base * 1.5, 0.12, 'triangle', 0.10, 0.06);
+}
+
+function soundBomb() {
+  playTone(180, 0.22, 'sawtooth', 0.16);
+  playTone(90, 0.26, 'sawtooth', 0.12, 0.08);
+}
+
+function soundGameOver() {
+  [523, 440, 349, 261].forEach((f, i) => {
+    playTone(f, 0.22, 'triangle', 0.13, i * 0.16);
+  });
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  musicTimeouts.forEach(t => clearTimeout(t));
+  musicTimeouts = [];
+  if (musicTimeoutLoop) { clearTimeout(musicTimeoutLoop); musicTimeoutLoop = null; }
+}
+
+function playMusicLoop() {
+  if (!soundEnabled) return;
+  ensureAudio();
+  musicPlaying = true;
+
+  function schedule() {
+    if (!musicPlaying) return;
+    musicTimeouts.forEach(t => clearTimeout(t));
+    musicTimeouts = [];
+
+    let t = 0;
+    MELODY.forEach(([note, dur]) => {
+      if (musicPlaying) {
+        playTone(NOTE[note], dur * 0.92, 'triangle', 0.05, t);
+      }
+      t += dur;
+    });
+
+    const totalMs = (t + 0.8) * 1000;
+    musicTimeoutLoop = setTimeout(() => {
+      if (musicPlaying) schedule();
+    }, totalMs);
+  }
+  schedule();
+}
+
+/* ============================================================
+   РАЗМЕРЫ
+   ============================================================ */
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  W = rect.width;
+  H = rect.height;
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  player.y = H - 58;
+  player.w = Math.min(110, W * 0.24);
+  player.h = player.w * 0.65;
+
+  initStars();
+  initBgFlakes();
+}
+
+window.addEventListener('resize', () => {
+  resize();
+  if (state === 'menu') drawMenuScene();
+});
+
+/* ============================================================
+   ФОН: ЗВЁЗДЫ И СНЕЖИНКИ
+   ============================================================ */
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 45; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H * 0.75,
+      r: Math.random() * 1.4 + 0.4,
+      alpha: 0.3 + Math.random() * 0.6,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function initBgFlakes() {
+  bgFlakes = [];
+  for (let i = 0; i < 45; i++) {
+    bgFlakes.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1 + Math.random() * 2,
+      vy: 18 + Math.random() * 32,
+      vx: (Math.random() - 0.5) * 14,
+      alpha: 0.2 + Math.random() * 0.45,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function drawBackground(now) {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  skyGrad.addColorStop(0, '#0c1130');
+  skyGrad.addColorStop(0.55, '#1a2350');
+  skyGrad.addColorStop(1, '#2d3a70');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Звёзды
+  stars.forEach(s => {
+    const tw = 0.6 + 0.4 * Math.sin(now / 900 + s.phase);
+    ctx.globalAlpha = s.alpha * tw;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Фоновый снег
+  const dt = 1 / 60;
+  bgFlakes.forEach(f => {
+    f.y += f.vy * dt;
+    f.x += f.vx * dt + Math.sin(now / 1200 + f.phase) * 0.25;
+    if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+    if (f.x > W + 5) f.x = -5;
+    if (f.x < -5) f.x = W + 5;
+
+    ctx.globalAlpha = f.alpha;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Сугробы внизу
+  ctx.fillStyle = 'rgba(235, 243, 255, 0.16)';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  ctx.lineTo(0, H - 46);
+  ctx.quadraticCurveTo(W * 0.25, H - 66, W * 0.5, H - 48);
+  ctx.quadraticCurveTo(W * 0.75, H - 30, W, H - 54);
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/* ============================================================
+   ОТРИСОВКА ОБЪЕКТОВ
+   ============================================================ */
+function drawSnowflake(x, y, r, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -r);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.6);
+    ctx.lineTo(r * 0.35, -r * 0.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.6);
+    ctx.lineTo(-r * 0.35, -r * 0.85);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGift(x, y, size, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  const s = size;
+  ctx.fillStyle = '#d32f2f';
+  ctx.fillRect(-s / 2, -s / 2, s, s);
+  ctx.fillStyle = '#ffd700';
+  ctx.fillRect(-s * 0.1, -s / 2, s * 0.2, s);
+  ctx.fillRect(-s / 2, -s * 0.1, s, s * 0.2);
+  ctx.beginPath();
+  ctx.arc(-s * 0.18, -s * 0.56, s * 0.16, 0, Math.PI * 2);
+  ctx.arc(s * 0.18, -s * 0.56, s * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCandy(x, y, r, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = '#ff80ab';
+  ctx.beginPath();
+  ctx.moveTo(-r, 0);
+  ctx.lineTo(-r * 1.6, -r * 0.55);
+  ctx.lineTo(-r * 1.6, r * 0.55);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(r, 0);
+  ctx.lineTo(r * 1.6, -r * 0.55);
+  ctx.lineTo(r * 1.6, r * 0.55);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ff4081';
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.58, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBall(x, y, r, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  const g = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.1, 0, 0, r);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.32, '#4dd2ff');
+  g.addColorStop(1, '#0d3b66');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#ffd700';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, -r * 1.12, r * 0.24, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawIce(x, y, r, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = 'rgba(150, 225, 255, 0.88)';
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.72, r * 0.62);
+  ctx.lineTo(-r * 0.72, r * 0.62);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.75);
+  ctx.lineTo(r * 0.25, r * 0.2);
+  ctx.lineTo(-r * 0.05, r * 0.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawObject(obj) {
+  const t = obj.type;
+  switch (t) {
+    case 'snowflake':
+      drawSnowflake(obj.x, obj.y, obj.r, obj.rot);
+      break;
+    case 'gift':
+      drawGift(obj.x, obj.y, obj.r * 1.45, obj.rot);
+      break;
+    case 'candy':
+      drawCandy(obj.x, obj.y, obj.r * 0.85, obj.rot);
+      break;
+    case 'ball':
+      drawBall(obj.x, obj.y, obj.r, obj.rot);
+      break;
+    case 'ice':
+      drawIce(obj.x, obj.y, obj.r, obj.rot);
+      break;
+  }
+}
+
+/* ============================================================
+   МЕШОК ДЕДА МОРОЗА (ИГРОК)
+   ============================================================ */
+function drawBag(px, py, w, h) {
+  ctx.save();
+  ctx.translate(px, py);
+
+  // Тень под мешком
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, h * 0.48, w * 0.46, h * 0.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Тело мешка
+  const g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+  g.addColorStop(0, '#9a5524');
+  g.addColorStop(0.45, '#7b4218');
+  g.addColorStop(1, '#4c260c');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.44, -h * 0.32);
+  ctx.quadraticCurveTo(-w * 0.56, h * 0.36, 0, h * 0.5);
+  ctx.quadraticCurveTo(w * 0.56, h * 0.36, w * 0.44, -h * 0.32);
+  ctx.closePath();
+  ctx.fill();
+
+  // Горловина (тёмная внутренность)
+  ctx.fillStyle = '#2c1406';
+  ctx.beginPath();
+  ctx.ellipse(0, -h * 0.32, w * 0.44, h * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Золотой ободок
+  ctx.strokeStyle = '#ffd700';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, -h * 0.32, w * 0.44, h * 0.13, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Звезда на мешке
+  ctx.fillStyle = '#ffd700';
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const ang = (Math.PI * 2 * i) / 10 - Math.PI / 2;
+    const rad = i % 2 === 0 ? h * 0.17 : h * 0.075;
+    const sx = Math.cos(ang) * rad;
+    const sy = Math.sin(ang) * rad + h * 0.1;
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/* ============================================================
+   ЧАСТИЦЫ
+   ============================================================ */
+function spawnParticles(x, y, color, count = 10, power = 1) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const sp = (40 + Math.random() * 130) * power;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp - 30,
+      life: 1,
+      decay: 1.6 + Math.random() * 1.2,
+      size: 1.5 + Math.random() * 2.5,
+      color
+    });
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 220 * dt;
+    p.vx *= 0.98;
+    p.vy *= 0.98;
+    p.life -= p.decay * dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+/* ============================================================
+   СПАВН ОБЪЕКТОВ
+   ============================================================ */
+function pickType(progress) {
+  const weights = {
+    snowflake: 0.32,
+    candy: 0.20,
+    ball: 0.18,
+    gift: 0.16,
+    ice: 0.14 + progress * 0.12
+  };
+  let sum = 0;
+  for (const k in weights) sum += weights[k];
+  let rnd = Math.random() * sum;
+  for (const k in weights) {
+    rnd -= weights[k];
+    if (rnd <= 0) return k;
+  }
+  return 'snowflake';
+}
+
+function spawnObject(progress) {
+  const type = pickType(progress);
+  const def = TYPES[type];
+  const r = def.r;
+  const x = r + 12 + Math.random() * (W - (r + 12) * 2);
+  const speed = 125 + progress * 230 + Math.random() * 45;
+
+  objects.push({
+    type,
+    x,
+    y: -r - 10,
+    r,
+    vy: speed,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 2.6,
+    swayPhase: Math.random() * Math.PI * 2
+  });
+}
+
+/* ============================================================
+   КОЛЛИЗИИ
+   ============================================================ */
+function checkCatch(obj) {
+  const px = player.x;
+  const py = player.y;
+  const halfW = player.w * 0.5;
+  const top = py - player.h * 0.42;
+  const bottom = py + player.h * 0.48;
+
+  // Прямоугольник мешка
+  if (obj.y + obj.r > top && obj.y - obj.r < bottom) {
+    if (Math.abs(obj.x - px) < halfW + obj.r * 0.65) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ============================================================
+   ИГРОВОЙ ЦИКЛ
+   ============================================================ */
+function updateGame(dt, now) {
+  if (state !== 'playing') return;
+
+  timeLeft -= dt;
+  if (timeLeft <= 0) {
+    timeLeft = 0;
+    endGame();
+    return;
+  }
+
+  const progress = 1 - timeLeft / GAME_TIME;
+
+  // Спавн
+  spawnTimer += dt;
+  const spawnInterval = 0.92 - progress * 0.52;
+  if (spawnTimer >= spawnInterval) {
+    spawnTimer = 0;
+    spawnObject(progress);
+    if (Math.random() < 0.25 + progress * 0.2) spawnObject(progress);
+  }
+
+  // Игрок плавно едет к цели
+  player.x += (player.targetX - player.x) * Math.min(1, dt * 14);
+  const margin = player.w * 0.45;
+  player.x = Math.max(margin, Math.min(W - margin, player.x));
+
+  // Объекты
+  for (let i = objects.length - 1; i >= 0; i--) {
+    const o = objects[i];
+    o.y += o.vy * dt;
+    o.x += Math.sin(now / 800 + o.swayPhase) * 0.35;
+    o.rot += o.rotSpeed * dt;
+
+    if (checkCatch(o)) {
+      // Пойман!
+      const def = TYPES[o.type];
+      if (o.type === 'ice') {
+        lives--;
+        flash = 1;
+        soundBomb();
+        spawnParticles(o.x, o.y, '#9fe8ff', 14, 1.2);
+        updateLivesUI();
+        if (lives <= 0) {
+          objects.splice(i, 1);
+          endGame();
+          return;
+        }
+      } else {
+        score += def.score;
+        scoreEl.textContent = score;
+        soundCatch(def.score);
+        spawnParticles(o.x, o.y, def.color, 10 + def.score, 1);
+      }
+      objects.splice(i, 1);
+      continue;
+    }
+
+    // Упал ниже экрана
+    if (o.y - o.r > H) {
+      objects.splice(i, 1);
+    }
+  }
+
+  updateParticles(dt);
+  if (flash > 0) flash = Math.max(0, flash - dt * 3.2);
+}
+
+function drawPlaying(now) {
+  drawBackground(now);
+
+  // Объекты
+  objects.forEach(drawObject);
+
+  // Частицы
+  drawParticles();
+
+  // Игрок
+  drawBag(player.x, player.y, player.w, player.h);
+
+  // Вспышка при льдинке
+  if (flash > 0) {
+    ctx.fillStyle = `rgba(255, 40, 60, ${flash * 0.32})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Таймер сверху
+  ctx.save();
+  ctx.font = `700 15px 'Manrope', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fillText(`⏱ ${Math.ceil(timeLeft)} сек`, W / 2, 24);
+
+  // Полоска времени
+  const barW = W - 40;
+  const barX = 20;
+  const barY = 32;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barW, 6, 3);
+  ctx.fill();
+
+  const frac = Math.max(0, timeLeft / GAME_TIME);
+  const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+  grad.addColorStop(0, '#c0a0ff');
+  grad.addColorStop(1, '#ffd700');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barW * frac, 6, 3);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMenuScene() {
+  const now = performance.now();
+  drawBackground(now);
+  drawBag(player.x, player.y, player.w, player.h);
+}
+
+/* ============================================================
+   ЦИКЛ
+   ============================================================ */
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (state === 'playing') {
+    updateGame(dt, now);
+    if (state === 'playing') {
+      drawPlaying(now);
+    }
+  } else if (state === 'menu') {
+    // Лёгкий фон
+    const fakeNow = now || performance.now();
+    drawBackground(fakeNow);
+    drawBag(player.x, player.y, player.w, player.h);
+  }
+
+  rafId = requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   ЖИЗНИ И UI
+   ============================================================ */
+function updateLivesUI() {
+  let s = '';
+  for (let i = 0; i < MAX_LIVES; i++) {
+    s += i < lives ? '❤️' : '🖤';
+  }
+  livesEl.textContent = s;
+}
+
+/* ============================================================
+   СТАРТ / КОНЕЦ ИГРЫ
+   ============================================================ */
+function startGame() {
+  ensureAudio();
+  state = 'playing';
+  score = 0;
+  lives = MAX_LIVES;
+  timeLeft = GAME_TIME;
+  spawnTimer = 0;
+  objects = [];
+  particles = [];
+  flash = 0;
+  scoreEl.textContent = '0';
+  updateLivesUI();
+
+  player.x = W / 2;
+  player.targetX = W / 2;
+
+  overlay.classList.add('hidden');
+
+  if (soundEnabled) playMusicLoop();
+}
+
+function endGame() {
+  state = 'gameover';
+  stopMusic();
+  soundGameOver();
+
+  const isRecord = score > record;
+  if (isRecord) {
+    record = score;
+    localStorage.setItem('ny_catch_record', String(record));
+    recordEl.textContent = record;
+  }
+
+  let wish = '';
+  if (score < 25) wish = 'Снежинки ещё впереди — попробуй ещё раз!';
+  else if (score < 60) wish = 'Хороший результат! Настоящий новогодний ловец!';
+  else if (score < 100) wish = 'Волшебно! Дед Мороз тобой гордится!';
+  else wish = 'Ты — легенда Нового года! 🎅✨';
+
+  ovTitle.textContent = isRecord ? '🏆 Новый рекорд!' : '🎄 Игра окончена';
+  ovText.textContent = wish;
+  ovScore.style.display = 'block';
+  ovScore.innerHTML = `
+    <span class="big">${score}</span>
+    очков<br>
+    Рекорд: ${record}
+  `;
+  ovBtn.textContent = 'Сыграть ещё раз';
+  overlay.classList.remove('hidden');
+}
+
+/* ============================================================
+   УПРАВЛЕНИЕ
+   ============================================================ */
+let pointerActive = false;
+
+function pointerToX(clientX) {
+  const rect = canvas.getBoundingClientRect();
+  return clientX - rect.left;
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  if (state !== 'playing' && state !== 'menu') return;
+  const x = pointerToX(e.clientX);
+  player.targetX = x;
+  if (state === 'menu') player.x = Math.max(player.w * 0.45, Math.min(W - player.w * 0.45, x));
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (state === 'playing') {
+    pointerActive = true;
+    player.targetX = pointerToX(e.clientX);
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+});
+
+canvas.addEventListener('pointerup', () => { pointerActive = false; });
+canvas.addEventListener('pointercancel', () => { pointerActive = false; });
+
+window.addEventListener('keydown', (e) => {
+  if (state !== 'playing') return;
+  const step = 45;
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+    player.targetX = Math.max(player.w * 0.45, player.targetX - step);
+    e.preventDefault();
+  }
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+    player.targetX = Math.min(W - player.w * 0.45, player.targetX + step);
+    e.preventDefault();
+  }
+});
+
+/* ============================================================
+   КНОПКИ
+   ============================================================ */
+ovBtn.addEventListener('click', startGame);
+
+const soundBtn = document.getElementById('soundBtn');
+soundBtn.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+  if (!soundEnabled) {
+    stopMusic();
+  } else if (state === 'playing') {
+    playMusicLoop();
+  }
+});
+
+/* ============================================================
+   ГИРЛЯНДА
+   ============================================================ */
+function initGarland() {
+  const g = document.getElementById('garland');
+  const colors = ['#ff4d4d', '#ffd700', '#4dd2ff', '#7cff6b', '#ff7ae0', '#ff9f43'];
+  for (let i = 0; i < 12; i++) {
+    const c = colors[i % colors.length];
+    const b = document.createElement('span');
+    b.className = 'bulb';
+    b.style.background = c;
+    b.style.boxShadow = `0 0 10px ${c}`;
+    b.style.animationDelay = (Math.random() * 2).toFixed(2) + 's';
+    g.appendChild(b);
+  }
+}
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+function init() {
+  initGarland();
+  resize();
+  updateLivesUI();
+  player.x = W / 2;
+  player.targetX = W / 2;
+  drawMenuScene();
+  rafId = requestAnimationFrame(loop);
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      resize();
+    }).catch(() => {});
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
